@@ -1,0 +1,32 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}{{ ticker }} details{% endblock %}
+
+{% block content %}
+  <section>
+    <h1>{{ ticker }} — details</h1>
+    {% if model_path %}
+      <p>Model: <code>{{ model_path }}</code></p>
+      <p>Next-day forecast: <strong>{{ forecast }}</strong></p>
+    {% else %}
+      <p>No trained model found for {{ ticker }}. Run <code>python manage.py train_stock_model {{ ticker }}</code></p>
+    {% endif %}
+  </section>
+
+  <section class="chart">
+    <canvas id="detailChart" width="900" height="300"></canvas>
+  </section>
+
+  <script>
+    const labels = {{ chart_labels|default:"[]"|safe }};
+    const data = {{ chart_data|default:"[]"|safe }};
+    const ctx = document.getElementById('detailChart')?.getContext('2d');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'line',
+        data: { labels: labels, datasets: [{ label: '{{ ticker }}', data: data, borderColor: 'rgb(54,162,235)' }] },
+        options: { responsive: true }
+      });
+    }
+  </script>
+{% endblock %}

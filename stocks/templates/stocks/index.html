@@ -1,0 +1,97 @@
+{% extends "stocks/base.html" %}
+
+{% block title %}Stocks — {{ ticker }}{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <h1>Stocks forecast</h1>
+    <form method="get" class="ticker-form">
+      <label>Ticker: <input name="ticker" value="{{ ticker }}" /></label>
+      <button type="submit">Get Forecast</button>
+      <a class="btn" href="{% url 'stocks:detail' ticker %}">Details</a>
+      <div class="quick-scan">
+        <label>Watchlist: <input name="tickers" value="{{ watchlist }}" placeholder="AAPL,MSFT,TSLA" /></label>
+        <label>Period:
+          <select name="period">
+            <option value="5d" {% if period == '5d' %}selected{% endif %}>5d</option>
+            <option value="1mo" {% if period == '1mo' %}selected{% endif %}>1mo</option>
+            <option value="3mo" {% if period == '3mo' %}selected{% endif %}>3mo</option>
+            <option value="6mo" {% if period == '6mo' %}selected{% endif %}>6mo</option>
+            <option value="1y" {% if period == '1y' %}selected{% endif %}>1y</option>
+          </select>
+        </label>
+        <button type="submit" name="action" value="scan">Scan Watchlist</button>
+      </div>
+    </form>
+  </section>
+
+  {% if forecast is not None %}
+  <section class="forecast">
+    <h2>{{ ticker }} next-day forecast</h2>
+    <div class="value">{{ forecast }}</div>
+  </section>
+  {% else %}
+  <p>No model available or failed to compute forecast. Run <code>python manage.py train_stock_model TICKER</code> to train a model.</p>
+  {% endif %}
+
+  <section class="chart">
+    <canvas id="priceChart" width="800" height="300"></canvas>
+  </section>
+
+  <script>
+    window.__CHART_LABELS = {{ chart_labels|default:"[]"|safe }};
+    window.__CHART_DATA = {{ chart_data|default:"[]"|safe }};
+  </script>
+
+  <section class="indicators">
+    <h3>Indicators</h3>
+    <div class="indicator-list">
+      <label><input type="checkbox" name="indicator" value="SMA" data-period="5"> SMA(5)</label>
+      <label><input type="checkbox" name="indicator" value="SMA" data-period="20"> SMA(20)</label>
+      <label><input type="checkbox" name="indicator" value="EMA" data-period="10"> EMA(10)</label>
+      <label><input type="checkbox" name="indicator" value="RSI" data-period="14"> RSI(14)</label>
+      <button id="applyIndicators" class="btn">Apply</button>
+    </div>
+  </section>
+
+  {% if watch_results %}
+  <section class="watch-results">
+    <h2>Watchlist rankings ({{ period }})</h2>
+    <table>
+      <thead><tr><th>Ticker</th><th>Change (%)</th><th>Last Close</th><th>Projected Δ (%)</th></tr></thead>
+      <tbody>
+      {% for r in watch_results %}
+        <tr>
+          <td><a href="{% url 'stocks:detail' r.ticker %}">{{ r.ticker }}</a></td>
+          <td>{{ r.pct_change }}</td>
+          <td>{{ r.last_close }}</td>
+          <td>{% if r.projected_pct is not None %}{{ r.projected_pct }}%{% else %}&mdash;{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  <script>
+    const labels = {{ chart_labels|default:"[]"|safe }};
+    const data = {{ chart_data|default:"[]"|safe }};
+    const ctx = document.getElementById('priceChart')?.getContext('2d');
+    if (ctx) {
+      new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: '{{ ticker }} Close',
+            data: data,
+            borderColor: 'rgba(75, 192, 192, 1)',
+            backgroundColor: 'rgba(75, 192, 192, 0.1)',
+            tension: 0.2,
+          }]
+        },
+        options: { responsive: true }
+      });
+    }
+  </script>
+{% endblock %}

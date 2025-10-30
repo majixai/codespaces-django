@@ -23,9 +23,13 @@ from django.conf.urls.static import static
 from hello_world.core import views as core_views
 
 urlpatterns = [
-    path("", core_views.index),
+    # make stocks the root of the site
+    path("", include("stocks.urls")),
     path("admin/", admin.site.urls),
     path("__reload__/", include("django_browser_reload.urls")),
+    # keep the old core view available under /hello/
+    path("hello/", core_views.index),
+    # Note: we expose stocks at the root; avoid duplicate namespace includes
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
